@@ -182,7 +182,8 @@ databricks-supply-chain-pipeline/
 │   ├── 02_bronze_ingestion.py
 │   ├── 03_silver_transformations.py
 │   ├── 04_gold_aggregations.py
-│   └── 05_sql_analytics.sql
+│   ├── 05_sql_analytics.sql
+│   └── 06_incremental_ingestion_replay.py  # Standalone lab
 │
 ├── screenshot/
 │   ├── analytics_dashboard.png
@@ -198,16 +199,30 @@ databricks-supply-chain-pipeline/
 1. Create a Databricks workspace with Serverless compute.
 2. Create a Unity Catalog Volume for raw data storage.
 3. Obtain and upload the DataCo Supply Chain Dataset.
-4. Import the five notebook source files.
+4. Import the five pipeline notebook source files (01 through 05).
 5. Configure dataset paths and table references for your workspace.
 6. Execute the notebooks in their numerical order.
 7. Create a Lakeflow Job and configure sequential task dependencies.
 8. Run the automated pipeline and verify the validation results.
 9. Create a dashboard using the curated Silver and Gold tables.
 
+## Incremental Ingestion and Replay Test
+
+The [standalone replay notebook](notebooks/06_incremental_ingestion_replay.py) uses Databricks `COPY INTO` to load two synthetic CSV deliveries into a separate Delta table. The second run loads only the new file. A third run retries the same load with both files still in the landing folder.
+
+| Run | Order items | Unique item IDs | Sales total |
+| --- | ---: | ---: | ---: |
+| First delivery | 2 | 2 | 125.50 |
+| Second delivery | 4 | 4 | 285.75 |
+| Retry, no new files | 4 | 4 | 285.75 |
+
+The test passed in Databricks: the retry changed neither the rows nor the sales total. This verifies file-level replay safety, not deduplication of the same order item across different filenames.
+
+To reproduce the test, import the notebook separately and select **Run all** on Python serverless compute. Use a Unity Catalog schema where you can create a managed volume and Delta table. The notebook generates its own test data. The scheduled Lakeflow job still runs the original five-notebook full-refresh pipeline.
+
 ## Future Enhancements
 
-- Incremental data ingestion and processing
+- Integrate incremental ingestion and processing into the scheduled pipeline
 - Parameterized notebook execution
 - File arrival-based pipeline triggers
 - Automated data-quality monitoring
